@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kanvas 1 Juta Piksel (1000×1000) — Rp 1.000 / Piksel</title>
+  <!-- Memuat Tailwind CSS untuk tata letak responsif dan estetika modern -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Memuat font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Konfigurasi dasar font dan pencegahan scroll berlebih */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Pastikan kanvas menampilkan piksel tajam tanpa blur saat di-zoom */
+    #pixelCanvas {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
+
+    /* Kustomisasi scrollbar halus */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+  <!-- Header Utama -->
+  <header class="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 font-bold text-sm">
+          1M
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+            Kanvas 1.000.000 Piksel
+          </h1>
+          <p class="text-xs text-slate-400">
+            Grid 1000 × 1000 kosong • Harga <span class="text-emerald-400 font-semibold">Rp 1.000</span> / piksel
+          </p>
+        </div>
+      </div>
+
+      <!-- Kontrol Mode & Reset Lokal -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div class="inline-flex rounded-xl bg-slate-800/90 p-1 border border-slate-700/70" role="group" aria-label="Mode Interaksi Kanvas">
+          <button
+            id="modeSelectBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm"
+          >
+            <span>Pilih Area</span>
+          </button>
+          <button
+            id="modePanBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-300 hover:text-white"
+          >
+            <span>Geser / Pan</span>
+          </button>
+        </div>
+
+        <button
+          id="resetViewBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700/70 transition"
+          title="Kembalikan posisi dan zoom kanvas ke awal"
+        >
+          Reset Tampilan
+        </button>
+
+        <button
+          id="resetDataBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/60 transition"
+          title="Hapus seluruh data klaim piksel dari localStorage"
+        >
+          Reset Data Lokal
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Kotak Notifikasi / Pesan Status (tanpa alert bawaan browser) -->
+  <div id="statusBanner" class="hidden max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-3">
+    <div id="statusBannerInner" class="rounded-xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border">
+      <span id="statusBannerText"></span>
+      <button id="closeBannerBtn" type="button" class="text-xs opacity-75 hover:opacity-100 font-semibold">
+        Tutup
+      </button>
+    </div>
+  </div>
+
+  <!-- Ringkasan Statistik -->
+  <section class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 pt-4">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+      <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+        <div class="text-xs font-medium text-slate-400">Total Piksel Terjual</div>
+        <div id="statSold" class="mt-1 text-xl sm:text-2xl font-bold text-indigo-400">0</div>
+        <div id="statSoldPercent" class="mt-0.5 text-xs text-slate-500">0,0000% dari 1.000.000 piksel</div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+        <div class="text-xs font-medium text-slate-400">Sisa Piksel Tersedia</div>
+        <div id="statRemaining" class="mt-1 text-xl sm:text-2xl font-bold text-emerald-400">1.000.000</div>
+        <div class="mt-0.5 text-xs text-slate-500">Siap diklaim pada grid 1000 × 1000</div>
+      </div>
+
+      <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+        <div class="text-xs font-medium text-slate-400">Estimasi Nilai Penjualan</div>
+        <div id="statRevenue" class="mt-1 text-xl sm:text-2xl font-bold text-amber-400">Rp 0</div>
+        <div class="mt-0.5 text-xs text-slate-500">Tarif tetap Rp 1.000 per piksel</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Area Utama: Kanvas di Kiri/Atas & Kalkulator/Form Klaim di Kanan/Bawah -->
+  <main class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Kolom Kanvas (8 Kolom di Desktop) -->
+    <div class="lg:col-span-8 flex flex-col gap-3">
+      <!-- Bar Informasi Koordinat & Zoom -->
+      <div class="rounded-2xl bg-slate-900/80 border border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+        <div class="flex items-center gap-4 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400">Koordinat:</span>
+            <span id="coordDisplay" class="font-mono font-semibold text-white bg-slate-800 px-2 py-0.5 rounded-md">
+              ( - , - )
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400">Status Titik:</span>
+            <span id="pointStatusDisplay" class="font-medium text-emerald-400">Kosong</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="zoomOutBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center transition" title="Perkecil">
+            −
+          </button>
+          <span id="zoomDisplay" class="font-mono text-xs sm:text-sm font-semibold text-slate-200 min-w-[4.2rem] text-center">
+            100%
+          </span>
+          <button id="zoomInBtn" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold flex items-center justify-center transition" title="Perbesar">
+            +
+          </button>
+        </div>
+      </div>
+
+      <!-- Wadah Kanvas Responsif -->
+      <div
+        id="canvasContainer"
+        class="relative w-full h-[62vh] sm:h-[68vh] lg:h-[72vh] rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-inner select-none"
+      >
+        <canvas id="pixelCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+
+        <!-- Panduan Singkat di Sudut Kanvas -->
+        <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-300">
+          <div class="bg-slate-900/85 backdrop-blur border border-slate-700/70 rounded-xl px-3 py-1.5">
+            <span id="modeHintText">Seret (drag) pada kanvas untuk memilih area persegi panjang. Scroll untuk zoom, klik tengah / mode Geser untuk pan.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detail Klaim pada Koordinat yang Disorot (jika ada) -->
+      <div id="hoverClaimCard" class="hidden rounded-2xl bg-slate-900/80 border border-slate-800 p-4 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-slate-400">Pemilik Piksel Terdeteksi: </span>
+            <span id="hoverClaimOwner" class="font-semibold text-white"></span>
+          </div>
+          <span id="hoverClaimArea" class="font-mono text-xs text-indigo-300 bg-indigo-950/60 px-2.5 py-1 rounded-lg border border-indigo-800/50"></span>
+        </div>
+        <p id="hoverClaimNote" class="mt-1.5 text-slate-300"></p>
+        <a id="hoverClaimUrl" href="#" target="_blank" rel="noopener noreferrer" class="hidden mt-1.5 inline-block text-indigo-400 hover:underline break-all"></a>
+      </div>
+    </div>
+
+    <!-- Kolom Kalkulator Harga & Form Klaim Piksel (4 Kolom di Desktop) -->
+    <aside class="lg:col-span-4 flex flex-col gap-4">
+      <!-- Kartu Kalkulator Harga Otomatis -->
+      <div class="rounded-2xl bg-slate-900/85 border border-slate-800 p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-bold text-white">Kalkulator Harga Area</h2>
+          <button
+            id="clearSelectionBtn"
+            type="button"
+            class="text-xs font-medium text-slate-400 hover:text-white transition"
+          >
+            Bersihkan Pilihan
+          </button>
+        </div>
+
+        <div class="space-y-3 text-sm">
+          <div class="flex items-center justify-between py-2 border-b border-slate-800">
+            <span class="text-slate-400">Rentang Koordinat</span>
+            <span id="selectionRangeText" class="font-mono font-medium text-slate-200">Belum dipilih</span>
+          </div>
+
+          <div class="flex items-center justify-between py-2 border-b border-slate-800">
+            <span class="text-slate-400">Ukuran (L × T)</span>
+            <span id="selectionDimText" class="font-mono font-medium text-slate-200">0 × 0 px</span>
+          </div>
+
+          <div class="flex items-center justify-between py-2 border-b border-slate-800">
+            <span class="text-slate-400">Jumlah Piksel Dipilih</span>
+            <span id="selectionCountText" class="font-bold text-indigo-400">0 piksel</span>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-slate-300 font-medium">Total Harga</span>
+            <span id="selectionPriceText" class="text-lg sm:text-xl font-bold text-emerald-400">Rp 0</span>
+          </div>
+        </div>
+
+        <!-- Input Koordinat Manual Opsional agar Mudah Diatur Presisi -->
+        <div class="mt-4 pt-4 border-t border-slate-800/90">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">
+            Atur Koordinat Manual (0 – 999)
+          </div>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <label for="manualX1" class="block text-slate-400 mb-1">X Awal</label>
+              <input id="manualX1" type="number" min="0" max="999" value="0" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label for="manualY1" class="block text-slate-400 mb-1">Y Awal</label>
+              <input id="manualY1" type="number" min="0" max="999" value="0" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label for="manualX2" class="block text-slate-400 mb-1">X Akhir</label>
+              <input id="manualX2" type="number" min="0" max="999" value="9" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label for="manualY2" class="block text-slate-400 mb-1">Y Akhir</label>
+              <input id="manualY2" type="number" min="0" max="999" value="9" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+          <button
+            id="applyManualSelectionBtn"
+            type="button"
+            class="mt-2.5 w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition"
+          >
+            Terapkan Koordinat Area
+          </button>
+        </div>
+      </div>
+
+      <!-- Formulir Pemesanan / Klaim Piksel -->
+      <form id="claimForm" class="rounded-2xl bg-slate-900/85 border border-slate-800 p-5 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Klaim / Pesan Piksel</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Data disimpan secara lokal di browser (<code class="text-slate-300">localStorage</code>).
+          </p>
+        </div>
+
+        <div>
+          <label for="ownerName" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Nama / Brand <span class="text-rose-400">*</span>
+          </label>
+          <input
+            id="ownerName"
+            type="text"
+            required
+            maxlength="80"
+            placeholder="Contoh: Studio Kreatif Nusantara"
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        <div>
+          <label for="ownerUrl" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Tautan / URL (Opsional)
+          </label>
+          <input
+            id="ownerUrl"
+            type="url"
+            placeholder="https://contoh.com"
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+          />
+        </div>
+
+        <div>
+          <label for="ownerNote" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Teks / Catatan (Opsional)
+          </label>
+          <textarea
+            id="ownerNote"
+            rows="2"
+            maxlength="200"
+            placeholder="Pesan singkat atau deskripsi area piksel..."
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+          ></textarea>
+        </div>
+
+        <!-- Pilihan Warna Solid -->
+        <div>
+          <label for="pixelColor" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Warna Solid Piksel
+          </label>
+          <div class="flex items-center gap-3">
+            <input
+              id="pixelColor"
+              type="color"
+              value="#6366f1"
+              class="w-12 h-10 rounded-xl bg-slate-950 border border-slate-700 cursor-pointer p-1"
+            />
+            <span id="pixelColorHex" class="font-mono text-xs text-slate-300 bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl">
+              #6366F1
+            </span>
+          </div>
+        </div>
+
+        <!-- Unggah Gambar Kecil untuk Area Dipilih -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="imageUpload" class="block text-xs font-medium text-slate-300">
+              Unggah Gambar Kecil (Opsional)
+            </label>
+            <button id="clearImageBtn" type="button" class="hidden text-xs text-rose-400 hover:underline">
+              Hapus Gambar
+            </button>
+          </div>
+          <input
+            id="imageUpload"
+            type="file"
+            accept="image/*"
+            class="block w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700 cursor-pointer"
+          />
+          <p class="mt-1 text-[11px] text-slate-500">
+            Gambar akan diskalakan presisi ke ukuran piksel area yang dipilih.
+          </p>
+        </div>
+
+        <button
+          id="submitClaimBtn"
+          type="submit"
+          class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 font-semibold text-sm text-white transition shadow-lg shadow-indigo-950/50"
+        >
+          Klaim Piksel Sekarang
+        </button>
+      </form>
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * KONFIGURASI UTAMA APLIKASI KANVAS 1 JUTA PIKSEL
+     * Grid berukuran 1000 x 1000 (1.000.000 piksel)
+     * Harga per piksel: Rp 1.000
+     * Penyimpanan: localStorage tanpa data dummy/demo bawaan
+     */
+    const GRID_WIDTH = 1000;
+    const GRID_HEIGHT = 1000;
+    const TOTAL_PIXELS = GRID_WIDTH * GRID_HEIGHT;
+    const PRICE_PER_PIXEL = 1000;
+    const STORAGE_KEY = 'kanvas_1jt_piksel_data_v1';
+
+    // Elemen DOM utama
+    const canvas = document.getElementById('pixelCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    const canvasContainer = document.getElementById('canvasContainer');
+
+    // Elemen Statistik
+    const statSoldEl = document.getElementById('statSold');
+    const statSoldPercentEl = document.getElementById('statSoldPercent');
+    const statRemainingEl = document.getElementById('statRemaining');
+    const statRevenueEl = document.getElementById('statRevenue');
+
+    // Elemen Koordinat & Zoom
+    const coordDisplayEl = document.getElementById('coordDisplay');
+    const pointStatusDisplayEl = document.getElementById('pointStatusDisplay');
+    const zoomDisplayEl = document.getElementById('zoomDisplay');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const resetViewBtn = document.getElementById('resetViewBtn');
+
+    // Elemen Mode & Reset
+    const modeSelectBtn = document.getElementById('modeSelectBtn');
+    const modePanBtn = document.getElementById('modePanBtn');
+    const modeHintText = document.getElementById('modeHintText');
+    const resetDataBtn = document.getElementById('resetDataBtn');
+
+    // Elemen Kalkulator & Seleksi
+    const selectionRangeText = document.getElementById('selectionRangeText');
+    const selectionDimText = document.getElementById('selectionDimText');
+    const selectionCountText = document.getElementById('selectionCountText');
+    const selectionPriceText = document.getElementById('selectionPriceText');
+    const clearSelectionBtn = document.getElementById('clearSelectionBtn');
+    const manualX1Input = document.getElementById('manualX1');
+    const manualY1Input = document.getElementById('manualY1');
+    const manualX2Input = document.getElementById('manualX2');
+    const manualY2Input = document.getElementById('manualY2');
+    const applyManualSelectionBtn = document.getElementById('applyManualSelectionBtn');
+
+    // Elemen Form Klaim
+    const claimForm = document.getElementById('claimForm');
+    const ownerNameInput = document.getElementById('ownerName');
+    const ownerUrlInput = document.getElementById('ownerUrl');
+    const ownerNoteInput = document.getElementById('ownerNote');
+    const pixelColorInput = document.getElementById('pixelColor');
+    const pixelColorHex = document.getElementById('pixelColorHex');
+    const imageUploadInput = document.getElementById('imageUpload');
+    const clearImageBtn = document.getElementById('clearImageBtn');
+    const submitClaimBtn = document.getElementById('submitClaimBtn');
+
+    // Elemen Info Hover Klaim
+    const hoverClaimCard = document.getElementById('hoverClaimCard');
+    const hoverClaimOwner = document.getElementById('hoverClaimOwner');
+    const hoverClaimArea = document.getElementById('hoverClaimArea');
+    const hoverClaimNote = document.getElementById('hoverClaimNote');
+    const hoverClaimUrl = document.getElementById('hoverClaimUrl');
+
+    // Elemen Notifikasi Status
+    const statusBanner = document.getElementById('statusBanner');
+    const statusBannerInner = document.getElementById('statusBannerInner');
+    const statusBannerText = document.getElementById('statusBannerText');
+    const closeBannerBtn = document.getElementById('closeBannerBtn');
+
+    // Kanvas offscreen 1000x1000 untuk merender piksel secara presisi dan cepat
+    const offscreenCanvas = document.createElement('canvas');
+    offscreenCanvas.width = GRID_WIDTH;
+    offscreenCanvas.height = GRID_HEIGHT;
+    const offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
+
+    // State aplikasi
+    let state = {
+      mode: 'select', // 'select' | 'pan'
+      scale: 0.5,
+      offsetX: 40,
+      offsetY: 30,
+      isPanning: false,
+      panStartX: 0,
+      panStartY: 0,
+      isSelecting: false,
+      dragStartGrid: null,
+      dragCurrentGrid: null,
+      selectedRect: null, // { x1, y1, x2, y2 } dinormalisasi (x1 <= x2, y1 <= y2)
+      hoverGrid: null, // { x, y }
+      claims: [], // Daftar klaim blok piksel yang tersimpan di localStorage
+      uploadedImageDataUrl: null // Data URL gambar yang diunggah user
+    };
+
+    /**
+     * Format angka Rupiah Indonesia
+     */
+    function formatRupiah(amount) {
+      return 'Rp ' + Number(amount || 0).toLocaleString('id-ID');
+    }
+
+    /**
+     * Format angka ribuan Indonesia
+     */
+    function formatNumber(num) {
+      return Number(num || 0).toLocaleString('id-ID');
+    }
+
+    /**
+     * Menampilkan pesan notifikasi ramah pengguna tanpa alert()
+     */
+    function showMessage(message, type = 'info') {
+      statusBanner.classList.remove('hidden');
+      statusBannerText.textContent = message;
+
+      statusBannerInner.className =
+        'rounded-xl px-4 py-3 text-xs sm:text-sm font-medium flex items-center justify-between gap-3 border ';
+
+      if (type === 'success') {
+        statusBannerInner.className += 'bg-emerald-950/80 border-emerald-700/70 text-emerald-200';
+      } else if (type === 'error') {
+        statusBannerInner.className += 'bg-rose-950/80 border-rose-700/70 text-rose-200';
+      } else {
+        statusBannerInner.className += 'bg-indigo-950/80 border-indigo-700/70 text-indigo-200';
+      }
+    }
+
+    function hideMessage() {
+      statusBanner.classList.add('hidden');
+    }
+
+    closeBannerBtn.addEventListener('click', hideMessage);
+
+    /**
+     * Memuat data klaim dari localStorage (tanpa data dummy bawaan)
+     */
+    function loadClaimsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          state.claims = [];
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          state.claims = parsed;
+        } else {
+          state.claims = [];
+        }
+      } catch (err) {
+        console.error('Gagal membaca localStorage:', err);
+        state.claims = [];
+        showMessage('Gagal memuat data lokal sebelumnya. Memulai dengan kanvas kosong.', 'error');
+      }
+    }
+
+    /**
+     * Menyimpan data klaim ke localStorage
+     */
+    function saveClaimsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.claims));
+        return true;
+      } catch (err) {
+        console.error('Gagal menyimpan ke localStorage:', err);
+        showMessage(
+          'Penyimpanan lokal penuh atau dibatasi browser. Coba gunakan gambar yang lebih kecil atau warna solid.',
+          'error'
+        );
+        return false;
+      }
+    }
+
+    /**
+     * Menggambar ulang kanvas offscreen 1000x1000 dari state.claims
+     * Kanvas dasar selalu polos/kosong (#0f172a) tanpa contoh piksel bawaan
+     */
+    function rebuildOffscreenCanvas() {
+      offscreenCtx.imageSmoothingEnabled = false;
+      offscreenCtx.fillStyle = '#0f172a';
+      offscreenCtx.fillRect(0, 0, GRID_WIDTH, GRID_HEIGHT);
+
+      for (const claim of state.claims) {
+        const w = claim.x2 - claim.x1 + 1;
+        const h = claim.y2 - claim.y1 + 1;
+
+        // Gambar warna solid area klaim
+        offscreenCtx.fillStyle = claim.color || '#6366f1';
+        offscreenCtx.fillRect(claim.x1, claim.y1, w, h);
+
+        // Jika ada gambar yang diunggah, gambar ke area piksel tersebut
+        if (claim.imageDataUrl && claim._imgObj && claim._imgObj.complete) {
+          offscreenCtx.drawImage(claim._imgObj, claim.x1, claim.y1, w, h);
+        } else if (claim.imageDataUrl && !claim._imgObj) {
+          const img = new Image();
+          img.onload = () => {
+            claim._imgObj = img;
+            rebuildOffscreenCanvas();
+            renderMainCanvas();
+          };
+          img.src = claim.imageDataUrl;
+          claim._imgObj = img;
+        }
+      }
+    }
+
+    /**
+     * Menghitung total piksel terjual berdasarkan koordinat unik yang sudah diklaim
+     */
+    function calculateSoldPixelsCount() {
+      if (state.claims.length === 0) return 0;
+
+      // Menggunakan Uint8Array berukuran 1.000.000 byte (sekitar 1 MB) agar super cepat
+      const occupied = new Uint8Array(TOTAL_PIXELS);
+      let count = 0;
+
+      for (const claim of state.claims) {
+        const xStart = Math.max(0, Math.min(GRID_WIDTH - 1, claim.x1));
+        const xEnd = Math.max(0, Math.min(GRID_WIDTH - 1, claim.x2));
+        const yStart = Math.max(0, Math.min(GRID_HEIGHT - 1, claim.y1));
+        const yEnd = Math.max(0, Math.min(GRID_HEIGHT - 1, claim.y2));
+
+        for (let y = yStart; y <= yEnd; y++) {
+          const rowOffset = y * GRID_WIDTH;
+          for (let x = xStart; x <= xEnd; x++) {
+            const idx = rowOffset + x;
+            if (occupied[idx] === 0) {
+              occupied[idx] = 1;
+              count++;
+            }
+          }
+        }
+      }
+
+      return count;
+    }
+
+    /**
+     * Memperbarui statistik ringkasan di bagian atas halaman
+     */
+    function updateStatistics() {
+      const sold = calculateSoldPixelsCount();
+      const remaining = Math.max(0, TOTAL_PIXELS - sold);
+      const revenue = sold * PRICE_PER_PIXEL;
+      const pct = ((sold / TOTAL_PIXELS) * 100).toFixed(4);
+
+      statSoldEl.textContent = formatNumber(sold);
+      statSoldPercentEl.textContent = `${pct}% dari 1.000.000 piksel`;
+      statRemainingEl.textContent = formatNumber(remaining);
+      statRevenueEl.textContent = formatRupiah(revenue);
+    }
+
+    /**
+     * Mencari klaim terakhir yang mencakup koordinat (x, y)
+     */
+    function findClaimAt(x, y) {
+      for (let i = state.claims.length - 1; i >= 0; i--) {
+        const c = state.claims[i];
+        if (x >= c.x1 && x <= c.x2 && y >= c.y1 && y <= c.y2) {
+          return c;
+        }
+      }
+      return null;
+    }
+
+    /**
+     * Konversi koordinat layar relatif terhadap canvas ke koordinat grid (x, y)
+     */
+    function screenToGrid(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+
+      const gx = Math.floor((sx - state.offsetX) / state.scale);
+      const gy = Math.floor((sy - state.offsetY) / state.scale);
+
+      return { gx, gy, sx, sy };
+    }
+
+    /**
+     * Memperbarui tampilan kalkulator harga berdasarkan state.selectedRect
+     */
+    function updateSelectionCalculator() {
+      const sel = state.selectedRect;
+      if (!sel) {
+        selectionRangeText.textContent = 'Belum dipilih';
+        selectionDimText.textContent = '0 × 0 px';
+        selectionCountText.textContent = '0 piksel';
+        selectionPriceText.textContent = formatRupiah(0);
+        submitClaimBtn.disabled = true;
+        return;
+      }
+
+      const width = sel.x2 - sel.x1 + 1;
+      const height = sel.y2 - sel.y1 + 1;
+      const pixelCount = width * height;
+      const totalPrice = pixelCount * PRICE_PER_PIXEL;
+
+      selectionRangeText.textContent = `(${sel.x1}, ${sel.y1}) s/d (${sel.x2}, ${sel.y2})`;
+      selectionDimText.textContent = `${formatNumber(width)} × ${formatNumber(height)} px`;
+      selectionCountText.textContent = `${formatNumber(pixelCount)} piksel`;
+      selectionPriceText.textContent = formatRupiah(totalPrice);
+      submitClaimBtn.disabled = false;
+
+      // Sinkronkan input koordinat manual
+      manualX1Input.value = sel.x1;
+      manualY1Input.value = sel.y1;
+      manualX2Input.value = sel.x2;
+      manualY2Input.value = sel.y2;
+    }
+
+    /**
+     * Merender kanvas utama termasuk transformasi pan/zoom, batas kanvas, grid halus saat zoom besar, dan seleksi area
+     */
+    function renderMainCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const displayWidth = canvasContainer.clientWidth;
+      const displayHeight = canvasContainer.clientHeight;
+
+      if (canvas.width !== Math.floor(displayWidth * dpr) || canvas.height !== Math.floor(displayHeight * dpr)) {
+        canvas.width = Math.floor(displayWidth * dpr);
+        canvas.height = Math.floor(displayHeight * dpr);
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Latar belakang luar kanvas
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, displayWidth, displayHeight);
+
+      // Terapkan pan & zoom
+      ctx.translate(state.offsetX, state.offsetY);
+      ctx.scale(state.scale, state.scale);
+
+      // Gambar kanvas 1000x1000 tanpa smoothing agar piksel tajam
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(offscreenCanvas, 0, 0);
+
+      // Bingkai batas 1000x1000 piksel
+      ctx.lineWidth = 1 / state.scale;
+      ctx.strokeStyle = '#334155';
+      ctx.strokeRect(0, 0, GRID_WIDTH, GRID_HEIGHT);
+
+      // Tampilkan garis grid mikro saat di-zoom cukup dekat (>= 8x)
+      if (state.scale >= 8) {
+        const startX = Math.max(0, Math.floor(-state.offsetX / state.scale));
+        const endX = Math.min(GRID_WIDTH, Math.ceil((displayWidth - state.offsetX) / state.scale));
+        const startY = Math.max(0, Math.floor(-state.offsetY / state.scale));
+        const endY = Math.min(GRID_HEIGHT, Math.ceil((displayHeight - state.offsetY) / state.scale));
+
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1 / state.scale;
+
+        for (let x = startX; x <= endX; x++) {
+          ctx.moveTo(x, startY);
+          ctx.lineTo(x, endY);
+        }
+        for (let y = startY; y <= endY; y++) {
+          ctx.moveTo(startX, y);
+          ctx.lineTo(endX, y);
+        }
+        ctx.stroke();
+      }
+
+      // Gambar sorotan kursor (hover) di dalam area grid
+      if (
+        state.hoverGrid &&
+        state.hoverGrid.x >= 0 &&
+        state.hoverGrid.x < GRID_WIDTH &&
+        state.hoverGrid.y >= 0 &&
+        state.hoverGrid.y < GRID_HEIGHT
+      ) {
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = Math.max(1, 1.5 / state.scale);
+        ctx.strokeRect(state.hoverGrid.x, state.hoverGrid.y, 1, 1);
+      }
+
+      // Gambar kotak seleksi persegi panjang aktif (baik saat drag maupun hasil seleksi)
+      let activeRect = state.selectedRect;
+      if (state.isSelecting && state.dragStartGrid && state.dragCurrentGrid) {
+        const clampedStartX = Math.max(0, Math.min(GRID_WIDTH - 1, state.dragStartGrid.x));
+        const clampedStartY = Math.max(0, Math.min(GRID_HEIGHT - 1, state.dragStartGrid.y));
+        const clampedCurrX = Math.max(0, Math.min(GRID_WIDTH - 1, state.dragCurrentGrid.x));
+        const clampedCurrY = Math.max(0, Math.min(GRID_HEIGHT - 1, state.dragCurrentGrid.y));
+
+        activeRect = {
+          x1: Math.min(clampedStartX, clampedCurrX),
+          y1: Math.min(clampedStartY, clampedCurrY),
+          x2: Math.max(clampedStartX, clampedCurrX),
+          y2: Math.max(clampedStartY, clampedCurrY)
+        };
+      }
+
+      if (activeRect) {
+        const rx = activeRect.x1;
+        const ry = activeRect.y1;
+        const rw = activeRect.x2 - activeRect.x1 + 1;
+        const rh = activeRect.y2 - activeRect.y1 + 1;
+
+        ctx.fillStyle = 'rgba(99, 102, 241, 0.25)';
+        ctx.fillRect(rx, ry, rw, rh);
+
+        ctx.strokeStyle = '#818cf8';
+        ctx.lineWidth = Math.max(1, 2 / state.scale);
+        ctx.strokeRect(rx, ry, rw, rh);
+      }
+
+      ctx.restore();
+      zoomDisplayEl.textContent = `${Math.round(state.scale * 100)}%`;
+    }
+
+    /**
+     * Mengatur ulang posisi kanvas agar berada di tengah area pandang
+     */
+    function resetCanvasView() {
+      const containerW = canvasContainer.clientWidth;
+      const containerH = canvasContainer.clientHeight;
+      const fitScale = Math.min((containerW - 40) / GRID_WIDTH, (containerH - 40) / GRID_HEIGHT);
+      state.scale = Math.max(0.15, Math.min(2, Number(fitScale.toFixed(2)) || 0.5));
+      state.offsetX = Math.round((containerW - GRID_WIDTH * state.scale) / 2);
+      state.offsetY = Math.round((containerH - GRID_HEIGHT * state.scale) / 2);
+      renderMainCanvas();
+    }
+
+    /**
+     * Mengubah mode interaksi antara 'select' dan 'pan'
+     */
+    function setMode(newMode) {
+      state.mode = newMode;
+      if (newMode === 'select') {
+        modeSelectBtn.className =
+          'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm';
+        modePanBtn.className =
+          'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-300 hover:text-white';
+        canvas.classList.remove('cursor-grab', 'cursor-grabbing');
+        canvas.classList.add('cursor-crosshair');
+        modeHintText.textContent =
+          'Seret (drag) pada kanvas untuk memilih area persegi panjang. Scroll untuk zoom, klik tengah / mode Geser untuk pan.';
+      } else {
+        modePanBtn.className =
+          'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-indigo-600 text-white shadow-sm';
+        modeSelectBtn.className =
+          'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-300 hover:text-white';
+        canvas.classList.remove('cursor-crosshair');
+        canvas.classList.add('cursor-grab');
+        modeHintText.textContent =
+          'Mode Geser aktif: seret kanvas untuk menggeser tampilan, atau alihkan ke mode Pilih Area untuk membeli piksel.';
+      }
+    }
+
+    modeSelectBtn.addEventListener('click', () => setMode('select'));
+    modePanBtn.addEventListener('click', () => setMode('pan'));
+    resetViewBtn.addEventListener('click', resetCanvasView);
+
+    /**
+     * Kontrol Zoom Tombol & Wheel
+     */
+    function zoomAt(factor, centerX, centerY) {
+      const prevScale = state.scale;
+      const nextScale = Math.max(0.15, Math.min(40, prevScale * factor));
+      if (nextScale === prevScale) return;
+
+      const worldX = (centerX - state.offsetX) / prevScale;
+      const worldY = (centerY - state.offsetY) / prevScale;
+
+      state.scale = nextScale;
+      state.offsetX = centerX - worldX * nextScale;
+      state.offsetY = centerY - worldY * nextScale;
+
+      renderMainCanvas();
+    }
+
+    zoomInBtn.addEventListener('click', () => {
+      zoomAt(1.3, canvasContainer.clientWidth / 2, canvasContainer.clientHeight / 2);
+    });
+
+    zoomOutBtn.addEventListener('click', () => {
+      zoomAt(1 / 1.3, canvasContainer.clientWidth / 2, canvasContainer.clientHeight / 2);
+    });
+
+    canvas.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.clientX - rect.left;
+        const cy = e.clientY - rect.top;
+        const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+        zoomAt(factor, cx, cy);
+      },
+      { passive: false }
+    );
+
+    /**
+     * Event Pointer (Mouse & Touch) untuk Pan dan Drag Area Persegi Panjang
+     */
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      const { gx, gy, sx, sy } = screenToGrid(e.clientX, e.clientY);
+
+      // Klik tombol tengah (button === 1) atau mode 'pan' akan menggeser kanvas
+      if (e.button === 1 || state.mode === 'pan') {
+        state.isPanning = true;
+        state.panStartX = sx - state.offsetX;
+        state.panStartY = sy - state.offsetY;
+        canvas.classList.remove('cursor-grab');
+        canvas.classList.add('cursor-grabbing');
+        return;
+      }
+
+      // Mode pilih area persegi panjang
+      if (e.button === 0 && state.mode === 'select') {
+        const clampedX = Math.max(0, Math.min(GRID_WIDTH - 1, gx));
+        const clampedY = Math.max(0, Math.min(GRID_HEIGHT - 1, gy));
+        state.isSelecting = true;
+        state.dragStartGrid = { x: clampedX, y: clampedY };
+        state.dragCurrentGrid = { x: clampedX, y: clampedY };
+        renderMainCanvas();
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const { gx, gy, sx, sy } = screenToGrid(e.clientX, e.clientY);
+
+      // Perbarui tampilan koordinat hover jika di dalam batas 0..999
+      if (gx >= 0 && gx < GRID_WIDTH && gy >= 0 && gy < GRID_HEIGHT) {
+        state.hoverGrid = { x: gx, y: gy };
+        coordDisplayEl.textContent = `( ${gx} , ${gy} )`;
+
+        const found = findClaimAt(gx, gy);
+        if (found) {
+          pointStatusDisplayEl.textContent = `Diklaim oleh ${found.owner}`;
+          pointStatusDisplayEl.className = 'font-medium text-indigo-400';
+
+          hoverClaimCard.classList.remove('hidden');
+          hoverClaimOwner.textContent = found.owner;
+          const w = found.x2 - found.x1 + 1;
+          const h = found.y2 - found.y1 + 1;
+          hoverClaimArea.textContent = `(${found.x1},${found.y1})–(${found.x2},${found.y2}) • ${formatNumber(w * h)} px`;
+          hoverClaimNote.textContent = found.note ? found.note : 'Tidak ada catatan tambahan.';
+
+          if (found.url) {
+            hoverClaimUrl.href = found.url;
+            hoverClaimUrl.textContent = found.url;
+            hoverClaimUrl.classList.remove('hidden');
+          } else {
+            hoverClaimUrl.classList.add('hidden');
+          }
+        } else {
+          pointStatusDisplayEl.textContent = 'Kosong';
+          pointStatusDisplayEl.className = 'font-medium text-emerald-400';
+          hoverClaimCard.classList.add('hidden');
+        }
+      } else {
+        state.hoverGrid = null;
+        coordDisplayEl.textContent = '( - , - )';
+        pointStatusDisplayEl.textContent = 'Di luar kanvas';
+        pointStatusDisplayEl.className = 'font-medium text-slate-400';
+        hoverClaimCard.classList.add('hidden');
+      }
+
+      if (state.isPanning) {
+        state.offsetX = sx - state.panStartX;
+        state.offsetY = sy - state.panStartY;
+        renderMainCanvas();
+        return;
+      }
+
+      if (state.isSelecting) {
+        const clampedX = Math.max(0, Math.min(GRID_WIDTH - 1, gx));
+        const clampedY = Math.max(0, Math.min(GRID_HEIGHT - 1, gy));
+        state.dragCurrentGrid = { x: clampedX, y: clampedY };
+        renderMainCanvas();
+      }
+    });
+
+    function finishPointerInteraction(e) {
+      if (canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+
+      if (state.isPanning) {
+        state.isPanning = false;
+        canvas.classList.remove('cursor-grabbing');
+        if (state.mode === 'pan') {
+          canvas.classList.add('cursor-grab');
+        }
+      }
+
+      if (state.isSelecting && state.dragStartGrid && state.dragCurrentGrid) {
+        state.isSelecting = false;
+        const x1 = Math.min(state.dragStartGrid.x, state.dragCurrentGrid.x);
+        const y1 = Math.min(state.dragStartGrid.y, state.dragCurrentGrid.y);
+        const x2 = Math.max(state.dragStartGrid.x, state.dragCurrentGrid.x);
+        const y2 = Math.max(state.dragStartGrid.y, state.dragCurrentGrid.y);
+
+        state.selectedRect = { x1, y1, x2, y2 };
+        state.dragStartGrid = null;
+        state.dragCurrentGrid = null;
+
+        updateSelectionCalculator();
+        renderMainCanvas();
+      }
+    }
+
+    canvas.addEventListener('pointerup', finishPointerInteraction);
+    canvas.addEventListener('pointercancel', finishPointerInteraction);
+
+    /**
+     * Bersihkan pilihan area aktif
+     */
+    clearSelectionBtn.addEventListener('click', () => {
+      state.selectedRect = null;
+      updateSelectionCalculator();
+      renderMainCanvas();
+    });
+
+    /**
+     * Terapkan koordinat area manual dari input angka (0 - 999)
+     */
+    applyManualSelectionBtn.addEventListener('click', () => {
+      let x1 = parseInt(manualX1Input.value, 10);
+      let y1 = parseInt(manualY1Input.value, 10);
+      let x2 = parseInt(manualX2Input.value, 10);
+      let y2 = parseInt(manualY2Input.value, 10);
+
+      if ([x1, y1, x2, y2].some((n) => Number.isNaN(n))) {
+        showMessage('Masukkan angka koordinat X dan Y yang valid antara 0 hingga 999.', 'error');
+        return;
+      }
+
+      x1 = Math.max(0, Math.min(GRID_WIDTH - 1, x1));
+      y1 = Math.max(0, Math.min(GRID_HEIGHT - 1, y1));
+      x2 = Math.max(0, Math.min(GRID_WIDTH - 1, x2));
+      y2 = Math.max(0, Math.min(GRID_HEIGHT - 1, y2));
+
+      state.selectedRect = {
+        x1: Math.min(x1, x2),
+        y1: Math.min(y1, y2),
+        x2: Math.max(x1, x2),
+        y2: Math.max(y1, y2)
+      };
+
+      updateSelectionCalculator();
+      renderMainCanvas();
+      showMessage('Area koordinat manual berhasil diterapkan.', 'info');
+    });
+
+    /**
+     * Sinkronisasi tampilan kode warna HEX
+     */
+    pixelColorInput.addEventListener('input', () => {
+      pixelColorHex.textContent = pixelColorInput.value.toUpperCase();
+    });
+
+    /**
+     * Penanganan unggahan gambar kecil oleh pengguna
+     */
+    imageUploadInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) {
+        state.uploadedImageDataUrl = null;
+        clearImageBtn.classList.add('hidden');
+        return;
+      }
+
+      if (!file.type.startsWith('image/')) {
+        showMessage('Harap pilih file gambar yang valid (PNG, JPG, WebP, GIF).', 'error');
+        imageUploadInput.value = '';
+        return;
+      }
+
+      // Batasi ukuran file mentah agar penyimpanan localStorage tetap aman
+      const maxBytes = 1.5 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        showMessage('Ukuran gambar maksimal 1,5 MB agar dapat disimpan secara lokal.', 'error');
+        imageUploadInput.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.uploadedImageDataUrl = reader.result;
+        clearImageBtn.classList.remove('hidden');
+        showMessage('Gambar siap dipasang ke area piksel yang dipilih.', 'info');
+      };
+      reader.onerror = () => {
+        showMessage('Gagal membaca file gambar.', 'error');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    clearImageBtn.addEventListener('click', () => {
+      state.uploadedImageDataUrl = null;
+      imageUploadInput.value = '';
+      clearImageBtn.classList.add('hidden');
+    });
+
+    /**
+     * Submit formulir klaim / pemesanan piksel
+     */
+    claimForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      if (!state.selectedRect) {
+        showMessage('Pilih atau seret area persegi panjang di kanvas terlebih dahulu.', 'error');
+        return;
+      }
+
+      const owner = ownerNameInput.value.trim();
+      if (!owner) {
+        showMessage('Nama atau brand wajib diisi.', 'error');
+        return;
+      }
+
+      const rawUrl = ownerUrlInput.value.trim();
+      let cleanUrl = '';
+      if (rawUrl) {
+        try {
+          const parsedUrl = new URL(rawUrl);
+          if (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') {
+            cleanUrl = parsedUrl.toString();
+          } else {
+            showMessage('Tautan URL harus diawali dengan http:// atau https://.', 'error');
+            return;
+          }
+        } catch {
+          showMessage('Format tautan URL tidak valid.', 'error');
+          return;
+        }
+      }
+
+      const note = ownerNoteInput.value.trim();
+      const color = pixelColorInput.value;
+      const { x1, y1, x2, y2 } = state.selectedRect;
+      const pixelCount = (x2 - x1 + 1) * (y2 - y1 + 1);
+      const totalPrice = pixelCount * PRICE_PER_PIXEL;
+
+      const newClaim = {
+        id: 'claim_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        x1,
+        y1,
+        x2,
+        y2,
+        owner,
+        url: cleanUrl,
+        note,
+        color,
+        imageDataUrl: state.uploadedImageDataUrl || null,
+        price: totalPrice,
+        createdAt: new Date().toISOString()
+      };
+
+      state.claims.push(newClaim);
+
+      if (saveClaimsToStorage()) {
+        rebuildOffscreenCanvas();
+        updateStatistics();
+        renderMainCanvas();
+
+        showMessage(
+          `Berhasil mengklaim ${formatNumber(pixelCount)} piksel (${formatRupiah(totalPrice)}) atas nama "${owner}".`,
+          'success'
+        );
+
+        // Reset input teks form dan gambar setelah sukses
+        ownerNameInput.value = '';
+        ownerUrlInput.value = '';
+        ownerNoteInput.value = '';
+        state.uploadedImageDataUrl = null;
+        imageUploadInput.value = '';
+        clearImageBtn.classList.add('hidden');
+      } else {
+        // Batalkan penambahan jika gagal menyimpan ke localStorage
+        state.claims.pop();
+      }
+    });
+
+    /**
+     * Tombol Reset Data Lokal (menghapus semua klaim dan mengembalikan kanvas ke kosong 100%)
+     */
+    let confirmResetPending = false;
+    let confirmResetTimeout = null;
+
+    resetDataBtn.addEventListener('click', () => {
+      if (!confirmResetPending) {
+        confirmResetPending = true;
+        resetDataBtn.textContent = 'Klik Lagi untuk Hapus Semua';
+        resetDataBtn.className =
+          'px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white border border-rose-400 transition';
+        showMessage(
+          'Peringatan: klik tombol "Klik Lagi untuk Hapus Semua" sekali lagi untuk mengosongkan seluruh data lokal.',
+          'error'
+        );
+
+        confirmResetTimeout = setTimeout(() => {
+          confirmResetPending = false;
+          resetDataBtn.textContent = 'Reset Data Lokal';
+          resetDataBtn.className =
+            'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/60 transition';
+        }, 4000);
+        return;
+      }
+
+      clearTimeout(confirmResetTimeout);
+      confirmResetPending = false;
+      resetDataBtn.textContent = 'Reset Data Lokal';
+      resetDataBtn.className =
+        'px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-950/60 hover:bg-rose-900/70 text-rose-300 border border-rose-800/60 transition';
+
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        console.error('Gagal menghapus data localStorage:', err);
+      }
+
+      state.claims = [];
+      state.selectedRect = null;
+      hoverClaimCard.classList.add('hidden');
+
+      rebuildOffscreenCanvas();
+      updateStatistics();
+      updateSelectionCalculator();
+      renderMainCanvas();
+      showMessage('Seluruh data lokal telah dihapus. Kanvas kembali kosong (1.000.000 piksel tersedia).', 'success');
+    });
+
+    // Responsif terhadap perubahan ukuran layar
+    window.addEventListener('resize', () => {
+      renderMainCanvas();
+    });
+
+    // Inisialisasi awal aplikasi
+    function init() {
+      loadClaimsFromStorage();
+      rebuildOffscreenCanvas();
+      updateStatistics();
+      updateSelectionCalculator();
+      resetCanvasView();
+    }
+
+    init();
+  </script>
+</body>
+</html>
