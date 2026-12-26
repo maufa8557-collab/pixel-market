@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIXEL MARKET | Iklan digital berbasis pixel</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="#home"><i></i>PIXEL MARKET</a>
+  <nav><a href="#home">Home</a><a href="#explore">Explore</a><a href="#how">How It Works</a><a href="#contact">Contact</a></nav>
+</header>
+<p class="demo">Mode DEMO: pesanan belum tersimpan di server. Area berwarna di papan hanya contoh. Jangan transfer uang.</p>
+<main>
+<section id="home">
+  <h1>Pasang logo bisnis Anda di papan satu juta pixel</h1>
+  <p>Pilih area, unggah gambar, lalu pesan.</p>
+  <a class="btn" href="#explore">Explore Pixels</a>
+  <dl>
+    <div><dt>Total pixel</dt><dd id="sTotal">0</dd></div>
+    <div><dt>Tersedia (DEMO)</dt><dd id="sFree">0</dd></div>
+    <div><dt>Terjual (DEMO)</dt><dd id="sSold">0</dd></div>
+    <div><dt>Pengiklan</dt><dd id="sAds">0</dd></div>
+  </dl>
+</section>
+
+<section id="explore">
+  <h2>Pilih area Anda</h2>
+  <div class="tools">
+    <button type="button" id="mPan" class="on">Geser</button>
+    <button type="button" id="mSel">Pilih</button>
+    <button type="button" id="zOut" aria-label="Perkecil">−</button>
+    <button type="button" id="zIn" aria-label="Perbesar">+</button>
+    <button type="button" id="zFit">Semua</button>
+  </div>
+  <canvas id="board" aria-label="Papan iklan pixel"></canvas>
+  <p class="legend"><span class="free">Tersedia</span><span class="pending">Menunggu pembayaran</span><span class="sold">Terjual</span><span class="pick">Pilihan Anda</span></p>
+  <p id="info" role="status">Tekan “Pilih”, lalu seret jari di papan.</p>
+</section>
+
+<section id="order">
+  <h2>Formulir pemesanan</h2>
+  <form id="form">
+    <label>Nama pelanggan<input name="nama" required minlength="2" maxlength="80" autocomplete="name"></label>
+    <label>Email<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+    <label>Nama bisnis atau pengiklan<input name="bisnis" required minlength="2" maxlength="80"></label>
+    <label>Jumlah pixel<input id="fCount" readonly value="0"></label>
+    <label>Area pixel<input id="fArea" readonly value="Belum dipilih"></label>
+    <label>Website tujuan (opsional)<input name="url" type="url" placeholder="https://" maxlength="200"></label>
+    <label>Gambar iklan (PNG, JPG, WEBP, maks. 2 MB)<input id="fImg" type="file" accept="image/png,image/jpeg,image/webp" required></label>
+    <img id="preview" alt="Pratinjau gambar iklan" hidden>
+    <p>Total harga: <strong id="fTotal">Rp0</strong></p>
+    <button class="btn" type="submit">Konfirmasi pesanan</button>
+    <p id="msg" role="alert"></p>
+  </form>
+  <h3>Pembayaran transfer manual</h3>
+  <div id="pay"></div>
+</section>
+
+<section id="how">
+  <h2>How It Works</h2>
+  <ol>
+    <li>Pilih area yang tersedia di papan.</li>
+    <li>Isi formulir dan unggah gambar.</li>
+    <li>Transfer sesuai total setelah layanan resmi dibuka.</li>
+    <li>Admin memeriksa uang masuk, lalu iklan diproses.</li>
+  </ol>
+</section>
+<section id="contact"><h2>Contact</h2><p id="kontak"></p></section>
+</main>
+<footer>PIXEL MARKET</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
